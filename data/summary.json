@@ -1,11 +1,9 @@
 {
  "last_run": {
   "cities": 51,
-  "errors": [
-   "metar error LEMD: HTTP Error 502: Bad Gateway"
-  ],
-  "events_modeled": 128,
-  "events_scanned": 148,
+  "errors": [],
+  "events_modeled": 126,
+  "events_scanned": 137,
   "new_trades": 0,
   "settled_events": 0,
   "skipped": [
@@ -18,8 +16,8 @@
    "Zhengzhou 2026-05-20: 描述里没找到 ICAO 机场代码",
    "Zhengzhou 2026-05-21: 描述里没找到 ICAO 机场代码"
   ],
-  "snapshot_rows": 1408,
-  "ts_utc": "2026-12-05T16:02:06+00:00"
+  "snapshot_rows": 1386,
+  "ts_utc": "2026-12-05T19:14:21+00:00"
  },
  "open_stake_usd": 12.0,
  "pnl_usd": -24.84,
@@ -44,7 +42,7 @@
  "trades_open": 6,
  "trades_settled": 64,
  "trades_total": 70,
- "updated_utc": "2026-12-05T16:02:06+00:00",
+ "updated_utc": "2026-12-05T19:14:21+00:00",
  "win_rate": 0.3125,
  "wins": 20
 }
