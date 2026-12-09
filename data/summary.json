@@ -2,8 +2,8 @@
  "last_run": {
   "cities": 51,
   "errors": [],
-  "events_modeled": 135,
-  "events_scanned": 150,
+  "events_modeled": 143,
+  "events_scanned": 152,
   "new_trades": 0,
   "settled_events": 7,
   "skipped": [
@@ -15,33 +15,33 @@
    "Zhengzhou 2026-05-20: 描述里没找到 ICAO 机场代码",
    "Zhengzhou 2026-05-21: 描述里没找到 ICAO 机场代码"
   ],
-  "snapshot_rows": 1485,
-  "ts_utc": "2026-12-09T08:12:20+00:00"
+  "snapshot_rows": 1573,
+  "ts_utc": "2026-12-09T11:02:26+00:00"
  },
  "open_stake_usd": 14.0,
  "pnl_usd": -26.01,
  "roi": -0.1567,
  "scoring": {
   "first": {
-   "events": 787,
-   "market_brier": 0.7709,
-   "market_logloss": 1.8344,
-   "model_brier": 0.7783,
+   "events": 794,
+   "market_brier": 0.7721,
+   "market_logloss": 1.8395,
+   "model_brier": 0.7785,
    "model_logloss": 1.7439
   },
   "last": {
-   "events": 790,
-   "market_brier": 0.0107,
-   "market_logloss": 0.03,
-   "model_brier": 0.0193,
-   "model_logloss": 0.0455
+   "events": 797,
+   "market_brier": 0.0106,
+   "market_logloss": 0.0298,
+   "model_brier": 0.0192,
+   "model_logloss": 0.0452
   }
  },
  "staked_settled_usd": 166.0,
  "trades_open": 7,
  "trades_settled": 83,
  "trades_total": 90,
- "updated_utc": "2026-12-09T08:12:20+00:00",
+ "updated_utc": "2026-12-09T11:02:26+00:00",
  "win_rate": 0.3133,
  "wins": 26
 }
