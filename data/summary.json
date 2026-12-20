@@ -2,10 +2,10 @@
  "last_run": {
   "cities": 51,
   "errors": [],
-  "events_modeled": 122,
-  "events_scanned": 132,
-  "new_trades": 0,
-  "settled_events": 0,
+  "events_modeled": 112,
+  "events_scanned": 120,
+  "new_trades": 5,
+  "settled_events": 32,
   "skipped": [
    "Hong Kong 2026-12-18: 配置跳过（结算源非 METAR）",
    "Hong Kong 2026-12-19: 配置跳过（结算源非 METAR）",
@@ -16,33 +16,33 @@
    "Zhengzhou 2026-05-20: 描述里没找到 ICAO 机场代码",
    "Zhengzhou 2026-05-21: 描述里没找到 ICAO 机场代码"
   ],
-  "snapshot_rows": 1342,
-  "ts_utc": "2026-12-19T21:46:13+00:00"
+  "snapshot_rows": 1232,
+  "ts_utc": "2026-12-20T01:15:30+00:00"
  },
- "open_stake_usd": 14.0,
- "pnl_usd": -61.96,
- "roi": -0.2329,
+ "open_stake_usd": 18.0,
+ "pnl_usd": -58.24,
+ "roi": -0.2141,
  "scoring": {
   "first": {
-   "events": 1258,
-   "market_brier": 0.7692,
-   "market_logloss": 1.8268,
-   "model_brier": 0.7882,
-   "model_logloss": 1.7677
+   "events": 1290,
+   "market_brier": 0.767,
+   "market_logloss": 1.8178,
+   "model_brier": 0.789,
+   "model_logloss": 1.771
   },
   "last": {
-   "events": 1278,
-   "market_brier": 0.0093,
-   "market_logloss": 0.0277,
-   "model_brier": 0.0213,
-   "model_logloss": 0.0541
+   "events": 1310,
+   "market_brier": 0.0091,
+   "market_logloss": 0.0272,
+   "model_brier": 0.0209,
+   "model_logloss": 0.0534
   }
  },
- "staked_settled_usd": 266.0,
- "trades_open": 7,
- "trades_settled": 133,
- "trades_total": 140,
- "updated_utc": "2026-12-19T21:46:13+00:00",
- "win_rate": 0.2707,
- "wins": 36
+ "staked_settled_usd": 272.0,
+ "trades_open": 9,
+ "trades_settled": 136,
+ "trades_total": 145,
+ "updated_utc": "2026-12-20T01:15:30+00:00",
+ "win_rate": 0.2794,
+ "wins": 38
 }
