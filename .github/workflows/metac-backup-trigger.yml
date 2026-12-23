@@ -1,9 +1,18 @@
 name: metac-backup-trigger
 
-# Backup for xiangbobo-forecast/metac-bot-template: its own cron stopped firing
-# on 2026-11-23 after GitHub auto-disabled and re-enabled Actions there.
-# Every 30 min, if the tournament workflow has not started in the last 25 min,
-# start one single pass via workflow_dispatch. Skips quietly when the secret is missing.
+# 1) Anti-shutdown guard (every run): checks the bot workflows below and
+#    re-enables any that GitHub turned off automatically (state
+#    disabled_inactivity). Workflows switched off on purpose
+#    (disabled_manually, e.g. the Metaculus Cup one, or a paused Delphi run)
+#    are never touched. If Actions is switched off for a whole repository
+#    (GitHub's fork auto-disable, seen 2026-11-23 and 2026-12-22), it tries
+#    the repo-level switch too; that needs the token to have
+#    Administration: write, and the run fails loudly when it cannot.
+#    Every action is written to the run summary.
+# 2) Backup trigger for xiangbobo-forecast/metac-bot-template: its own cron is
+#    unreliable. If the tournament workflow has not started in the last 25 min,
+#    start one single pass via workflow_dispatch.
+# Skips quietly when the secret is missing.
 
 on:
   schedule:
@@ -19,8 +28,56 @@ concurrency:
 jobs:
   trigger:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 4
     steps:
+      - name: Guard - re-enable auto-disabled workflows
+        env:
+          TOKEN: ${{ secrets.METAC_DISPATCH_TOKEN }}
+          # repo:workflow-file pairs to keep alive
+          TARGETS: >-
+            metac-bot-template:run_bot_on_tournament.yaml
+            delphi-evidence:mine.yml
+            polymarket-weather:tracker.yml
+          OWNER: xiangbobo-forecast
+        run: |
+          if [ -z "$TOKEN" ]; then echo "METAC_DISPATCH_TOKEN not set; skipping"; exit 0; fi
+          S=$GITHUB_STEP_SUMMARY
+          echo "## Guard $(date -u +%FT%TZ)" >> $S
+          echo "| repo | workflow | state | action |" >> $S
+          echo "|---|---|---|---|" >> $S
+          bad=0
+          for t in $TARGETS; do
+            repo=${t%%:*}; wf=${t#*:}
+            body=$(curl -sS -w '\n%{http_code}' -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$OWNER/$repo/actions/workflows/$wf")
+            code=$(echo "$body" | tail -1); state=$(echo "$body" | sed '$d' | jq -r '.state // empty')
+            action="none"
+            if [ "$code" != "200" ]; then
+              action="cannot read (HTTP $code; token lacks access to this repo?)"
+            elif [ "$state" = "disabled_inactivity" ]; then
+              c=$(curl -sS -o /dev/null -w '%{http_code}' -X PUT -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
+                "https://api.github.com/repos/$OWNER/$repo/actions/workflows/$wf/enable")
+              if [ "$c" = "204" ]; then action="RE-ENABLED"; echo "::warning::re-enabled $repo/$wf (was disabled_inactivity)";
+              else action="re-enable FAILED HTTP $c"; bad=1; echo "::error::could not re-enable $repo/$wf (HTTP $c)"; fi
+            elif [ "$state" = "disabled_manually" ]; then
+              action="left off (disabled on purpose)"
+            fi
+            # repo pushed long ago -> scheduled workflows get auto-disabled at 60 days
+            pushed=$(curl -sS -H "Authorization: Bearer $TOKEN" "https://api.github.com/repos/$OWNER/$repo" | jq -r '.pushed_at // empty')
+            if [ -n "$pushed" ]; then
+              days=$(( ( $(date -u +%s) - $(date -u -d "$pushed" +%s) ) / 86400 ))
+              if [ "$days" -gt 45 ]; then echo "::warning::$repo last push ${days}d ago; GitHub disables schedules at 60d"; action="$action; last push ${days}d ago"; fi
+            fi
+            echo "$repo/$wf: state=${state:-?} action=$action"
+            echo "| $repo | $wf | ${state:-?} | $action |" >> $S
+          done
+          # can this token flip the repo-level Actions switch? (200 = admin read ok)
+          p=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$OWNER/metac-bot-template/actions/permissions")
+          echo "repo-level Actions permission probe on metac-bot-template: HTTP $p"
+          echo "" >> $S; echo "Repo-level Actions switch reachable by token: HTTP $p (200 = yes)" >> $S
+          exit $bad
+
       - name: Dispatch tournament run if none recently
         env:
           TOKEN: ${{ secrets.METAC_DISPATCH_TOKEN }}
@@ -28,16 +85,32 @@ jobs:
           WF: run_bot_on_tournament.yaml
         run: |
           if [ -z "$TOKEN" ]; then echo "METAC_DISPATCH_TOKEN not set; skipping"; exit 0; fi
+          S=$GITHUB_STEP_SUMMARY
           api() { curl -sS -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" "$@"; }
           last=$(api "https://api.github.com/repos/$REPO/actions/workflows/$WF/runs?per_page=1" | jq -r '.workflow_runs[0].created_at // empty')
           echo "last run: ${last:-none}"
           if [ -n "$last" ]; then
             age=$(( $(date -u +%s) - $(date -u -d "$last" +%s) ))
             echo "age: ${age}s"
-            if [ "$age" -lt 1500 ]; then echo "recent run exists; skipping"; exit 0; fi
+            if [ "$age" -lt 1500 ]; then echo "recent run exists; skipping"; echo "Tournament: recent run ${age}s ago, no dispatch" >> $S; exit 0; fi
           fi
-          code=$(api -o /dev/stderr -w '%{http_code}' -X POST \
+          disp() { api -o resp.json -w '%{http_code}' -X POST \
             "https://api.github.com/repos/$REPO/actions/workflows/$WF/dispatches" \
-            -d '{"ref":"main","inputs":{"loop_minutes":"0"}}')
-          echo "dispatch HTTP $code"
+            -d '{"ref":"main","inputs":{"loop_minutes":"0"}}'; }
+          code=$(disp); cat resp.json 2>/dev/null; echo "dispatch HTTP $code"
+          if [ "$code" != "204" ] && grep -q "Actions has been disabled" resp.json; then
+            # Repo-level Actions switched off (GitHub fork auto-disable). Try to switch it back on.
+            c=$(api -o perm.json -w '%{http_code}' -X PUT "https://api.github.com/repos/$REPO/actions/permissions" -d '{"enabled":true,"allowed_actions":"all"}')
+            cat perm.json 2>/dev/null
+            if [ "$c" = "204" ]; then
+              echo "::warning::Actions was disabled on $REPO; switched back on"
+              echo "**Actions was OFF for $REPO - switched back on**" >> $S
+              sleep 5; code=$(disp); echo "dispatch after re-enable HTTP $code"
+            else
+              echo "::error::Actions is disabled for $REPO and the token cannot re-enable it (HTTP $c; needs Administration: write). Re-enable in repo Settings > Actions."
+              echo "**Actions is OFF for $REPO; token cannot switch it on (HTTP $c, needs Administration: write)**" >> $S
+              exit 1
+            fi
+          fi
+          echo "Tournament dispatch HTTP $code" >> $S
           [ "$code" = "204" ]
