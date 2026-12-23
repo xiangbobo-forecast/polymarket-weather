@@ -2,11 +2,12 @@
  "last_run": {
   "cities": 51,
   "errors": [],
-  "events_modeled": 144,
-  "events_scanned": 151,
+  "events_modeled": 125,
+  "events_scanned": 134,
   "new_trades": 0,
-  "settled_events": 16,
+  "settled_events": 0,
   "skipped": [
+   "Dallas 2026-12-23: 预报不覆盖该日期",
    "Hong Kong 2026-12-23: 配置跳过（结算源非 METAR）",
    "Hong Kong 2026-12-24: 配置跳过（结算源非 METAR）",
    "Hong Kong 2026-12-25: 配置跳过（结算源非 METAR）",
@@ -15,8 +16,8 @@
    "Zhengzhou 2026-05-20: 描述里没找到 ICAO 机场代码",
    "Zhengzhou 2026-05-21: 描述里没找到 ICAO 机场代码"
   ],
-  "snapshot_rows": 1584,
-  "ts_utc": "2026-12-23T10:17:26+00:00"
+  "snapshot_rows": 1375,
+  "ts_utc": "2026-12-23T19:04:35+00:00"
  },
  "open_stake_usd": 12.0,
  "pnl_usd": -25.08,
@@ -41,7 +42,7 @@
  "trades_open": 6,
  "trades_settled": 154,
  "trades_total": 160,
- "updated_utc": "2026-12-23T10:17:26+00:00",
+ "updated_utc": "2026-12-23T19:04:35+00:00",
  "win_rate": 0.2922,
  "wins": 45
 }
