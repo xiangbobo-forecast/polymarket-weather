@@ -115,3 +115,21 @@ jobs:
           fi
           echo "Tournament dispatch HTTP $code" >> $S
           [ "$code" = "204" ]
+
+      - name: Dispatch Delphi shadow run if none in last 55 min
+        # Delphi shadow (dry run, never submits) on delphi-evidence; its hourly cron is unreliable.
+        # Soft step: a token without access only logs, never fails the guard.
+        env:
+          TOKEN: ${{ secrets.METAC_DISPATCH_TOKEN }}
+          REPO: xiangbobo-forecast/delphi-evidence
+          WF: shadow.yml
+        run: |
+          if [ -z "$TOKEN" ]; then echo "no token; skipping"; exit 0; fi
+          api() { curl -sS -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" "$@"; }
+          st=$(api "https://api.github.com/repos/$REPO/actions/workflows/$WF" | jq -r '.state // empty')
+          if [ "$st" != "active" ]; then echo "shadow state=${st:-unreadable}; skipping"; echo "Delphi shadow: state ${st:-unreadable}, no dispatch" >> $GITHUB_STEP_SUMMARY; exit 0; fi
+          last=$(api "https://api.github.com/repos/$REPO/actions/workflows/$WF/runs?per_page=1" | jq -r '.workflow_runs[0].created_at // empty')
+          if [ -n "$last" ] && [ $(( $(date -u +%s) - $(date -u -d "$last" +%s) )) -lt 3300 ]; then echo "recent shadow run; skipping"; exit 0; fi
+          code=$(api -o resp.json -w '%{http_code}' -X POST "https://api.github.com/repos/$REPO/actions/workflows/$WF/dispatches" -d '{"ref":"main"}')
+          cat resp.json 2>/dev/null; echo "Delphi shadow dispatch HTTP $code" | tee -a $GITHUB_STEP_SUMMARY
+          exit 0
