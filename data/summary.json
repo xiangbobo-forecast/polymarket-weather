@@ -2,48 +2,52 @@
  "last_run": {
   "cities": 51,
   "errors": [],
-  "events_modeled": 122,
-  "events_scanned": 132,
-  "new_trades": 0,
-  "settled_events": 0,
+  "events_modeled": 134,
+  "events_scanned": 151,
+  "new_trades": 5,
+  "settled_events": 36,
   "skipped": [
+   "Austin 2026-12-26: 预报不覆盖该日期",
+   "Dallas 2026-12-26: 预报不覆盖该日期",
+   "Denver 2026-12-26: 预报不覆盖该日期",
    "Hong Kong 2026-12-24: 配置跳过（结算源非 METAR）",
    "Hong Kong 2026-12-25: 配置跳过（结算源非 METAR）",
    "Hong Kong 2026-12-26: 配置跳过（结算源非 METAR）",
    "Hong Kong 2026-12-27: 配置跳过（结算源非 METAR）",
    "Hong Kong 2026-12-28: 配置跳过（结算源非 METAR）",
+   "Hong Kong 2026-12-29: 配置跳过（结算源非 METAR）",
    "Jinan 2026-05-20: 描述里没找到 ICAO 机场代码",
    "Jinan 2026-05-21: 描述里没找到 ICAO 机场代码",
    "Zhengzhou 2026-05-20: 描述里没找到 ICAO 机场代码",
    "Zhengzhou 2026-05-21: 描述里没找到 ICAO 机场代码"
   ],
-  "snapshot_rows": 1342,
-  "ts_utc": "2026-12-26T21:57:41+00:00"
+  "snapshot_rows": 1474,
+  "ts_utc": "2026-12-27T05:54:16+00:00"
  },
- "open_stake_usd": 16.0,
- "pnl_usd": -27.5,
- "roi": -0.0823,
+ "open_stake_usd": 22.0,
+ "pnl_usd": -22.87,
+ "roi": -0.0677,
  "scoring": {
   "first": {
-   "events": 1418,
-   "market_brier": 0.7783,
-   "market_logloss": 1.8456,
-   "model_brier": 0.8056,
-   "model_logloss": 1.8119
+   "events": 1406,
+   "market_brier": 0.7742,
+   "market_logloss": 1.8275,
+   "model_brier": 0.8059,
+   "model_logloss": 1.8122
   },
   "last": {
-   "events": 1439,
-   "market_brier": 0.0128,
-   "market_logloss": 0.033,
-   "model_brier": 0.0736,
-   "model_logloss": 0.2372
+   "events": 1427,
+   "market_brier": 0.013,
+   "market_logloss": 0.0334,
+   "model_brier": 0.0745,
+   "model_logloss": 0.24
   }
  },
- "staked_settled_usd": 334.0,
- "trades_open": 8,
- "trades_settled": 167,
- "trades_total": 175,
- "updated_utc": "2026-12-26T21:57:41+00:00",
- "win_rate": 0.2874,
- "wins": 48
+ "staked_settled_usd": 338.0,
+ "trades_open": 11,
+ "trades_settled": 169,
+ "trades_total": 180,
+ "updated_utc": "2026-12-27T05:54:16+00:00",
+ "win_rate": 0.2899,
+ "wins": 49
 }
