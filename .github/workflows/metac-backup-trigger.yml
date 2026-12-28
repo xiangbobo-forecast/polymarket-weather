@@ -19,6 +19,10 @@ on:
   schedule:
     - cron: '26,56 * * * *'
   workflow_dispatch:
+    inputs:
+      force_delphi:
+        description: 'Dispatch Delphi shadow even if one ran recently (permission test)'
+        default: 'false'
 
 permissions: {}
 
@@ -123,13 +127,14 @@ jobs:
           TOKEN: ${{ secrets.METAC_DISPATCH_TOKEN }}
           REPO: xiangbobo-forecast/delphi-evidence
           WF: shadow.yml
+          FORCE: ${{ github.event.inputs.force_delphi || 'false' }}
         run: |
           if [ -z "$TOKEN" ]; then echo "no token; skipping"; exit 0; fi
           api() { curl -sS -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" "$@"; }
           st=$(api "https://api.github.com/repos/$REPO/actions/workflows/$WF" | jq -r '.state // empty')
           if [ "$st" != "active" ]; then echo "shadow state=${st:-unreadable}; skipping"; echo "Delphi shadow: state ${st:-unreadable}, no dispatch" >> $GITHUB_STEP_SUMMARY; exit 0; fi
           last=$(api "https://api.github.com/repos/$REPO/actions/workflows/$WF/runs?per_page=1" | jq -r '.workflow_runs[0].created_at // empty')
-          if [ -n "$last" ] && [ $(( $(date -u +%s) - $(date -u -d "$last" +%s) )) -lt 3300 ]; then echo "recent shadow run; skipping"; exit 0; fi
+          if [ "$FORCE" != "true" ] && [ -n "$last" ] && [ $(( $(date -u +%s) - $(date -u -d "$last" +%s) )) -lt 3300 ]; then echo "recent shadow run; skipping"; exit 0; fi
           code=$(api -o resp.json -w '%{http_code}' -X POST "https://api.github.com/repos/$REPO/actions/workflows/$WF/dispatches" -d '{"ref":"main"}')
           cat resp.json 2>/dev/null; echo "Delphi shadow dispatch HTTP $code" | tee -a $GITHUB_STEP_SUMMARY
           exit 0
