@@ -1,0 +1,80 @@
+name: bot-keeper
+
+# Keeps the bots running when GitHub's own cron goes quiet for hours
+# (seen 2026-12-28 17:07 -> 2026-12-29 03:56 CST: no schedule fired in any repo).
+# One long job loops ~5h30m; every 10 min it checks:
+#   - metaculus-bot run_bot_on_tournament.yaml: dispatch if nothing queued/running
+#     and the last run started > 28 min ago (MiniBench questions are open only 3h).
+#   - delphi-evidence shadow.yml (dry run, never submits): dispatch if last run > 55 min ago.
+# Before the job ends it dispatches itself (GITHUB_TOKEN may trigger workflow_dispatch),
+# so the chain does not depend on cron. Cron below only restarts a broken chain.
+# Never touches Delphi real submissions (mine.yml) or any setting.
+
+on:
+  workflow_dispatch:
+    inputs:
+      gen:
+        description: 'chain generation (set by the keeper itself)'
+        default: '0'
+  schedule:
+    - cron: '14 */2 * * *'
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: bot-keeper
+  cancel-in-progress: false
+
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Loop
+        env:
+          TOKEN: ${{ secrets.METAC_DISPATCH_TOKEN }}
+          OWNER: xiangbobo-forecast
+          LOOP_MIN: '330'
+        run: |
+          if [ -z "$TOKEN" ]; then echo "METAC_DISPATCH_TOKEN not set"; exit 1; fi
+          S=$GITHUB_STEP_SUMMARY
+          echo "## keeper gen ${{ github.event.inputs.gen || 'cron' }} event=${{ github.event_name }} start $(date -u +%FT%TZ)" >> $S
+          echo "| time (UTC) | target | action |" >> $S; echo "|---|---|---|" >> $S
+          api() { curl -sS -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" "$@"; }
+          check() { # repo wf min_age_sec body label
+            local repo=$1 wf=$2 min=$3 body=$4 label=$5
+            local j st created age code
+            j=$(api "https://api.github.com/repos/$OWNER/$repo/actions/workflows/$wf/runs?per_page=1")
+            st=$(echo "$j" | jq -r '.workflow_runs[0].status // empty')
+            created=$(echo "$j" | jq -r '.workflow_runs[0].created_at // empty')
+            wstate=$(api "https://api.github.com/repos/$OWNER/$repo/actions/workflows/$wf" | jq -r '.state // empty')
+            if [ "$wstate" != "active" ]; then echo "| $(date -u +%T) | $label | workflow state ${wstate:-unreadable}, skip |" >> $S; return; fi
+            if [ -n "$st" ] && [ "$st" != "completed" ]; then echo "$label: run $st, skip"; return; fi
+            if [ -n "$created" ]; then
+              age=$(( $(date -u +%s) - $(date -u -d "$created" +%s) ))
+              if [ "$age" -lt "$min" ]; then echo "$label: last run ${age}s ago, skip"; return; fi
+            fi
+            code=$(api -o /dev/null -w '%{http_code}' -X POST "https://api.github.com/repos/$OWNER/$repo/actions/workflows/$wf/dispatches" -d "$body")
+            echo "$label: dispatched HTTP $code (last run age ${age:-none}s)"
+            echo "| $(date -u +%T) | $label | dispatch HTTP $code (last age ${age:-none}s) |" >> $S
+          }
+          end=$(( $(date -u +%s) + LOOP_MIN*60 ))
+          while [ $(date -u +%s) -lt $end ]; do
+            check metaculus-bot run_bot_on_tournament.yaml 1680 '{"ref":"main","inputs":{"loop_minutes":"0"}}' metaculus || true
+            check delphi-evidence shadow.yml 3300 '{"ref":"main"}' delphi-shadow || true
+            sleep 600
+          done
+
+      - name: Hand over to next generation
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          next=$(( ${{ github.event.inputs.gen || '0' }} + 1 ))
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/keeper.yml/dispatches" \
+            -d "{\"ref\":\"main\",\"inputs\":{\"gen\":\"$next\"}}")
+          echo "self-dispatch gen $next HTTP $code" | tee -a $GITHUB_STEP_SUMMARY
+          [ "$code" = "204" ]
